@@ -1,0 +1,136 @@
+# Schema conformance spec — staging CDC delta-feed tables (8)
+# Validates DDL from ddl/03-staging-delta-feeds.sql against live BQ catalog.
+name: ddl_staging_delta
+description: >
+  8 CDC delta staging tables. Partition by extract_ts (DATE), cluster by PK,
+  90-day partition expiration. change_ms + epoch descriptions carried.
+
+connections:
+  target: { engine: bigquery }
+
+suites:
+  - pattern: schema_conformance
+    id: staging-delta-feeds
+    story_id: BQ-PHYSICAL-SCHEMA-DDL
+    target_dataset: staging
+    expect_table_count: 45
+    tables:
+      - table: stg_fin_timesheet_delta
+        partition_by: extract_ts
+        cluster_by: [timesheet_id]
+        table_options: { partition_expiration_days: 90 }
+        columns:
+          - { name: timesheet_id,      type: INT64 }
+          - { name: agent_id,          type: INT64 }
+          - { name: work_date,         type: STRING }
+          - { name: program_id,        type: INT64 }
+          - { name: billable_minutes,  type: INT64 }
+          - { name: nonbillable_minutes, type: INT64 }
+          - { name: approved_flag,     type: BOOL }
+          - { name: op,                type: STRING }
+          - { name: change_ms,         type: INT64,  description: "epoch MILLISECONDS (legacy)" }
+          - { name: extract_ts,        type: DATE }
+
+      - table: stg_fin_payroll_adj_delta
+        partition_by: extract_ts
+        cluster_by: [adjustment_id]
+        table_options: { partition_expiration_days: 90 }
+        columns:
+          - { name: adjustment_id, type: INT64 }
+          - { name: agent_id,      type: INT64 }
+          - { name: period_month,  type: STRING }
+          - { name: adj_type,      type: STRING }
+          - { name: amount,        type: NUMERIC, scale: 2 }
+          - { name: op,            type: STRING }
+          - { name: change_ms,     type: INT64,   description: "epoch MILLISECONDS (legacy)" }
+          - { name: extract_ts,    type: DATE }
+
+      - table: stg_crm_sla_credit_delta
+        partition_by: extract_ts
+        cluster_by: [sla_credit_id]
+        table_options: { partition_expiration_days: 90 }
+        columns:
+          - { name: sla_credit_id, type: INT64 }
+          - { name: program_id,    type: INT64 }
+          - { name: sla_target_id, type: INT64 }
+          - { name: period_month,  type: STRING }
+          - { name: credit_amount, type: NUMERIC, scale: 2 }
+          - { name: reason,        type: STRING }
+          - { name: op,            type: STRING }
+          - { name: change_ms,     type: INT64,   description: "epoch MILLISECONDS (legacy)" }
+          - { name: extract_ts,    type: DATE }
+
+      - table: stg_tel_callback_request_delta
+        partition_by: extract_ts
+        cluster_by: [callback_id]
+        table_options: { partition_expiration_days: 90 }
+        columns:
+          - { name: callback_id,     type: INT64 }
+          - { name: call_id,         type: INT64 }
+          - { name: queue_id,        type: INT64 }
+          - { name: requested_epoch, type: INT64,  description: "epoch SECONDS (legacy)" }
+          - { name: scheduled_epoch, type: INT64,  description: "epoch SECONDS (legacy)" }
+          - { name: completed_flag,  type: BOOL }
+          - { name: op,              type: STRING }
+          - { name: change_ms,       type: INT64,  description: "epoch MILLISECONDS (legacy)" }
+          - { name: extract_ts,      type: DATE }
+
+      - table: stg_wfm_shift_swap_delta
+        partition_by: extract_ts
+        cluster_by: [swap_id]
+        table_options: { partition_expiration_days: 90 }
+        columns:
+          - { name: swap_id,              type: INT64 }
+          - { name: requesting_agent_id,  type: INT64 }
+          - { name: accepting_agent_id,   type: INT64 }
+          - { name: schedule_id,          type: INT64 }
+          - { name: swap_date,            type: STRING }
+          - { name: status,               type: STRING }
+          - { name: op,                   type: STRING }
+          - { name: change_ms,            type: INT64,  description: "epoch MILLISECONDS (legacy)" }
+          - { name: extract_ts,           type: DATE }
+
+      - table: stg_tkt_worklog_delta
+        partition_by: extract_ts
+        cluster_by: [worklog_id]
+        table_options: { partition_expiration_days: 90 }
+        columns:
+          - { name: worklog_id,     type: INT64 }
+          - { name: ticket_id,      type: INT64 }
+          - { name: agent_id,       type: INT64 }
+          - { name: minutes_logged, type: INT64 }
+          - { name: log_ms,         type: INT64,  description: "epoch MILLISECONDS (legacy)" }
+          - { name: note,           type: STRING }
+          - { name: op,             type: STRING }
+          - { name: change_ms,      type: INT64,  description: "epoch MILLISECONDS (legacy)" }
+          - { name: extract_ts,     type: DATE }
+
+      - table: stg_hr_attrition_event_delta
+        partition_by: extract_ts
+        cluster_by: [attrition_event_id]
+        table_options: { partition_expiration_days: 90 }
+        columns:
+          - { name: attrition_event_id, type: INT64 }
+          - { name: agent_id,           type: INT64 }
+          - { name: notice_epoch,       type: INT64,  description: "epoch SECONDS (legacy)" }
+          - { name: last_day,           type: STRING }
+          - { name: attrition_type,     type: STRING }
+          - { name: reason_code,        type: STRING }
+          - { name: regrettable_flag,   type: BOOL }
+          - { name: op,                 type: STRING }
+          - { name: change_ms,          type: INT64,  description: "epoch MILLISECONDS (legacy)" }
+          - { name: extract_ts,         type: DATE }
+
+      - table: stg_fin_rate_card_change_delta
+        partition_by: extract_ts
+        cluster_by: [rate_change_id]
+        table_options: { partition_expiration_days: 90 }
+        columns:
+          - { name: rate_change_id, type: INT64 }
+          - { name: rate_card_id,   type: INT64 }
+          - { name: old_rate,       type: NUMERIC, scale: 4 }
+          - { name: new_rate,       type: NUMERIC, scale: 4 }
+          - { name: change_reason,  type: STRING }
+          - { name: op,             type: STRING }
+          - { name: change_ms,      type: INT64,   description: "epoch MILLISECONDS (legacy)" }
+          - { name: extract_ts,     type: DATE }

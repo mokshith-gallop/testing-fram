@@ -1,0 +1,175 @@
+# Schema conformance spec — staging file-feed tables (10)
+# Validates DDL from ddl/04-staging-file-feeds.sql against live BQ catalog.
+name: ddl_staging_files
+description: >
+  10 file-feed staging tables. Multi-column Hive partition (client_code, feed_date)
+  collapsed: feed_date (DATE) partition, client_code demoted to regular + cluster.
+  Includes 4 complex-type columns (ARRAY<STRUCT>, MAP→ARRAY<STRUCT>, ARRAY<STRING>),
+  2 FLOAT64 columns, RegexSerDe/SequenceFile/RCFile → native BQ.
+
+connections:
+  target: { engine: bigquery }
+
+suites:
+  - pattern: schema_conformance
+    id: staging-file-feeds
+    story_id: BQ-PHYSICAL-SCHEMA-DDL
+    target_dataset: staging
+    expect_table_count: 45
+    tables:
+      - table: stg_file_interaction_export
+        partition_by: feed_date
+        cluster_by: [client_code, interaction_ref]
+        table_options: { partition_expiration_days: 90 }
+        columns:
+          - { name: interaction_ref,       type: STRING }
+          - { name: channel,               type: STRING }
+          - { name: client_interaction_id, type: STRING }
+          - { name: agent_email,           type: STRING }
+          - { name: start_ms,             type: INT64,  description: "epoch MILLISECONDS (legacy)" }
+          - { name: end_ms,               type: INT64,  description: "epoch MILLISECONDS (legacy)" }
+          - { name: outcome,               type: STRING }
+          - { name: customer_ref,          type: STRING }
+          - { name: client_code,           type: STRING }
+          - { name: feed_date,             type: DATE }
+
+      - table: stg_file_survey_csat
+        partition_by: feed_date
+        cluster_by: [client_code, survey_id]
+        table_options: { partition_expiration_days: 90 }
+        columns:
+          - { name: survey_id,       type: STRING }
+          - { name: interaction_ref, type: STRING }
+          - { name: survey_ms,      type: INT64,  description: "epoch MILLISECONDS (legacy)" }
+          - { name: csat_score,      type: INT64 }
+          - { name: nps_score,       type: INT64 }
+          - { name: fcr_claimed,     type: BOOL }
+          - { name: verbatim,        type: STRING }
+          - { name: client_code,     type: STRING }
+          - { name: feed_date,       type: DATE }
+
+      # Complex type: ARRAY<STRUCT<section_code STRING, max_points INT64, scored_points INT64>>
+      - table: stg_file_qa_forms
+        partition_by: feed_date
+        cluster_by: [client_code, qa_form_id]
+        table_options: { partition_expiration_days: 90 }
+        columns:
+          - { name: qa_form_id,      type: STRING }
+          - { name: interaction_ref, type: STRING }
+          - { name: evaluator_email, type: STRING }
+          - { name: evaluated_ms,   type: INT64,   description: "epoch MILLISECONDS (legacy)" }
+          - { name: form_version,    type: STRING }
+          - { name: sections,        type: ARRAY }
+          - { name: auto_fail,       type: BOOL }
+          - { name: overall_pct,     type: NUMERIC, scale: 2 }
+          - { name: client_code,     type: STRING }
+          - { name: feed_date,       type: DATE }
+
+      # RegexSerDe in Hive → native BQ table
+      - table: stg_file_ivr_logs
+        partition_by: feed_date
+        cluster_by: [client_code, session_ref]
+        table_options: { partition_expiration_days: 90 }
+        columns:
+          - { name: event_ms,    type: INT64,  description: "epoch MILLISECONDS (legacy)" }
+          - { name: session_ref, type: STRING }
+          - { name: menu_path,   type: STRING }
+          - { name: key_pressed, type: STRING }
+          - { name: raw_tail,    type: STRING }
+          - { name: client_code, type: STRING }
+          - { name: feed_date,   type: DATE }
+
+      # Two complex types:
+      #   messages: ARRAY<STRUCT<sender STRING, ts_ms INT64, text STRING>>
+      #   metadata: MAP<STRING,STRING> → ARRAY<STRUCT<key STRING, value STRING>>
+      - table: stg_file_chat_transcripts
+        partition_by: feed_date
+        cluster_by: [client_code, chat_ref]
+        table_options: { partition_expiration_days: 90 }
+        columns:
+          - { name: chat_ref,    type: STRING }
+          - { name: queue_code,  type: STRING }
+          - { name: agent_email, type: STRING }
+          - { name: started_ms, type: INT64,  description: "epoch MILLISECONDS (legacy)" }
+          - { name: ended_ms,   type: INT64,  description: "epoch MILLISECONDS (legacy)" }
+          - { name: messages,    type: ARRAY }
+          - { name: metadata,    type: ARRAY }
+          - { name: client_code, type: STRING }
+          - { name: feed_date,   type: DATE }
+
+      - table: stg_file_roster
+        partition_by: feed_date
+        cluster_by: [client_code, employee_no]
+        table_options: { partition_expiration_days: 90 }
+        columns:
+          - { name: employee_no,     type: STRING }
+          - { name: agent_email,     type: STRING }
+          - { name: client_login,    type: STRING }
+          - { name: role_on_program, type: STRING }
+          - { name: active_flag,     type: BOOL }
+          - { name: as_of_ms,       type: INT64,  description: "epoch MILLISECONDS (legacy)" }
+          - { name: client_code,     type: STRING }
+          - { name: feed_date,       type: DATE }
+
+      # SequenceFile in Hive → native BQ table
+      - table: stg_file_telco_invoice
+        partition_by: feed_date
+        cluster_by: [client_code, telco_invoice_id]
+        table_options: { partition_expiration_days: 90 }
+        columns:
+          - { name: telco_invoice_id, type: STRING }
+          - { name: carrier,          type: STRING }
+          - { name: circuit_id,       type: STRING }
+          - { name: usage_minutes,    type: INT64 }
+          - { name: charge_amount,    type: NUMERIC, scale: 2 }
+          - { name: bill_period,      type: STRING }
+          - { name: billed_ms,       type: INT64,   description: "epoch MILLISECONDS (legacy)" }
+          - { name: client_code,      type: STRING }
+          - { name: feed_date,        type: DATE }
+
+      # RCFile in Hive → native BQ table
+      - table: stg_file_dialer_result
+        partition_by: feed_date
+        cluster_by: [client_code, attempt_id]
+        table_options: { partition_expiration_days: 90 }
+        columns:
+          - { name: attempt_id,    type: STRING }
+          - { name: campaign_code, type: STRING }
+          - { name: phone_hash,    type: STRING }
+          - { name: agent_id,      type: INT64 }
+          - { name: attempt_ms,   type: INT64,  description: "epoch MILLISECONDS (legacy)" }
+          - { name: result_code,   type: STRING }
+          - { name: talk_seconds,  type: INT64 }
+          - { name: client_code,   type: STRING }
+          - { name: feed_date,     type: DATE }
+
+      - table: stg_file_email_interaction
+        partition_by: feed_date
+        cluster_by: [client_code, email_ref]
+        table_options: { partition_expiration_days: 90 }
+        columns:
+          - { name: email_ref,        type: STRING }
+          - { name: mailbox,          type: STRING }
+          - { name: agent_email,      type: STRING }
+          - { name: received_ms,     type: INT64,  description: "epoch MILLISECONDS (legacy)" }
+          - { name: first_reply_ms,  type: INT64,  description: "epoch MILLISECONDS (legacy)" }
+          - { name: resolved_ms,     type: INT64,  description: "epoch MILLISECONDS (legacy)" }
+          - { name: subject_category, type: STRING }
+          - { name: client_code,      type: STRING }
+          - { name: feed_date,        type: DATE }
+
+      # DOUBLE → FLOAT64, ARRAY<STRING> → ARRAY<STRING> (REPEATED STRING)
+      - table: stg_file_speech_analytics
+        partition_by: feed_date
+        cluster_by: [client_code, recording_id]
+        table_options: { partition_expiration_days: 90 }
+        columns:
+          - { name: recording_id,    type: STRING }
+          - { name: call_ref,        type: STRING }
+          - { name: analyzed_ms,    type: INT64,   description: "epoch MILLISECONDS (legacy)" }
+          - { name: sentiment_score, type: FLOAT64 }
+          - { name: silence_pct,     type: FLOAT64 }
+          - { name: talk_over_count, type: INT64 }
+          - { name: keywords,        type: ARRAY }
+          - { name: client_code,     type: STRING }
+          - { name: feed_date,       type: DATE }
