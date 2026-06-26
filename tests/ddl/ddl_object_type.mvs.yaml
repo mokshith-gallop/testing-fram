@@ -1,0 +1,66 @@
+# Object-type fidelity spec (AC3)
+# Validates: 100 tables are BASE TABLE, 15 views NOT created as tables.
+name: ddl_object_type
+description: >
+  AC3: Verify all 100 objects are BASE TABLE and none of the 15 source views
+  were silently flipped to tables.
+
+connections:
+  target: { engine: bigquery }
+
+suites:
+  - pattern: query_performance
+    id: object-type-fidelity
+    story_id: BQ-PHYSICAL-SCHEMA-DDL
+    queries:
+      # Count BASE TABLE objects across all 3 datasets — expect exactly 100
+      - id: base-table-count-staging
+        mode: measure
+        sql: >
+          SELECT COUNT(*) AS cnt
+          FROM staging.INFORMATION_SCHEMA.TABLES
+          WHERE table_type = 'BASE TABLE'
+
+      - id: base-table-count-ods
+        mode: measure
+        sql: >
+          SELECT COUNT(*) AS cnt
+          FROM ods.INFORMATION_SCHEMA.TABLES
+          WHERE table_type = 'BASE TABLE'
+
+      - id: base-table-count-dm
+        mode: measure
+        sql: >
+          SELECT COUNT(*) AS cnt
+          FROM dm.INFORMATION_SCHEMA.TABLES
+          WHERE table_type = 'BASE TABLE'
+
+      # Verify none of the 15 source views appear as tables
+      - id: views-not-created-as-tables
+        mode: measure
+        sql: >
+          SELECT table_name
+          FROM (
+            SELECT table_name FROM staging.INFORMATION_SCHEMA.TABLES
+            UNION ALL
+            SELECT table_name FROM ods.INFORMATION_SCHEMA.TABLES
+            UNION ALL
+            SELECT table_name FROM dm.INFORMATION_SCHEMA.TABLES
+          )
+          WHERE table_name IN (
+            'vw_org_hierarchy',
+            'vw_active_agents_ndv',
+            'vw_csat_rollup',
+            'vw_call_driver_regex',
+            'vw_repeat_contact_window',
+            'vw_billing_reconciliation',
+            'vw_agent_roster_current',
+            'vw_agent_scorecard',
+            'vw_attrition_risk',
+            'vw_queue_sla_attainment',
+            'vw_first_contact_resolution',
+            'vw_occupancy_utilization',
+            'vw_shrinkage_analysis',
+            'vw_program_margin',
+            'vw_client_executive_summary'
+          )

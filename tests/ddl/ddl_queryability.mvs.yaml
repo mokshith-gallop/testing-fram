@@ -1,0 +1,77 @@
+# Queryability smoke spec (AC6)
+# Validates: SELECT * LIMIT 0 succeeds for all 100 tables + 3 cross-joins.
+name: ddl_queryability
+description: >
+  AC6: Every table is parseable and queryable. One SELECT * LIMIT 0 per table
+  (batched per dataset), plus one representative cross-table join per dataset.
+
+connections:
+  target: { engine: bigquery }
+
+suites:
+  - pattern: query_performance
+    id: queryability-smoke
+    story_id: BQ-PHYSICAL-SCHEMA-DDL
+    queries:
+      - id: select-staging-batch-1
+        mode: measure
+        sql: >
+          SELECT 'stg_crm_client' AS t FROM staging.stg_crm_client LIMIT 0 UNION ALL SELECT 'stg_crm_client_contact' AS t FROM staging.stg_crm_client_contact LIMIT 0 UNION ALL SELECT 'stg_crm_program' AS t FROM staging.stg_crm_program LIMIT 0 UNION ALL SELECT 'stg_crm_contract' AS t FROM staging.stg_crm_contract LIMIT 0 UNION ALL SELECT 'stg_crm_contract_line' AS t FROM staging.stg_crm_contract_line LIMIT 0 UNION ALL SELECT 'stg_crm_sla_target' AS t FROM staging.stg_crm_sla_target LIMIT 0 UNION ALL SELECT 'stg_hr_agent' AS t FROM staging.stg_hr_agent LIMIT 0 UNION ALL SELECT 'stg_hr_org_unit' AS t FROM staging.stg_hr_org_unit LIMIT 0 UNION ALL SELECT 'stg_hr_employment_event' AS t FROM staging.stg_hr_employment_event LIMIT 0 UNION ALL SELECT 'stg_hr_skill' AS t FROM staging.stg_hr_skill LIMIT 0 UNION ALL SELECT 'stg_hr_agent_skill' AS t FROM staging.stg_hr_agent_skill LIMIT 0 UNION ALL SELECT 'stg_wfm_shift' AS t FROM staging.stg_wfm_shift LIMIT 0 UNION ALL SELECT 'stg_wfm_schedule' AS t FROM staging.stg_wfm_schedule LIMIT 0 UNION ALL SELECT 'stg_wfm_adherence_event' AS t FROM staging.stg_wfm_adherence_event LIMIT 0 UNION ALL SELECT 'stg_wfm_forecast' AS t FROM staging.stg_wfm_forecast LIMIT 0
+
+      - id: select-staging-batch-2
+        mode: measure
+        sql: >
+          SELECT 'stg_wfm_timeoff_request' AS t FROM staging.stg_wfm_timeoff_request LIMIT 0 UNION ALL SELECT 'stg_tel_call' AS t FROM staging.stg_tel_call LIMIT 0 UNION ALL SELECT 'stg_tel_call_segment' AS t FROM staging.stg_tel_call_segment LIMIT 0 UNION ALL SELECT 'stg_tel_queue' AS t FROM staging.stg_tel_queue LIMIT 0 UNION ALL SELECT 'stg_tel_agent_state_event' AS t FROM staging.stg_tel_agent_state_event LIMIT 0 UNION ALL SELECT 'stg_tel_disposition_code' AS t FROM staging.stg_tel_disposition_code LIMIT 0 UNION ALL SELECT 'stg_tkt_ticket' AS t FROM staging.stg_tkt_ticket LIMIT 0 UNION ALL SELECT 'stg_tkt_ticket_event' AS t FROM staging.stg_tkt_ticket_event LIMIT 0 UNION ALL SELECT 'stg_tkt_category' AS t FROM staging.stg_tkt_category LIMIT 0 UNION ALL SELECT 'stg_fin_invoice' AS t FROM staging.stg_fin_invoice LIMIT 0 UNION ALL SELECT 'stg_fin_invoice_line' AS t FROM staging.stg_fin_invoice_line LIMIT 0 UNION ALL SELECT 'stg_fin_rate_card' AS t FROM staging.stg_fin_rate_card LIMIT 0 UNION ALL SELECT 'stg_fin_timesheet_delta' AS t FROM staging.stg_fin_timesheet_delta LIMIT 0 UNION ALL SELECT 'stg_fin_payroll_adj_delta' AS t FROM staging.stg_fin_payroll_adj_delta LIMIT 0 UNION ALL SELECT 'stg_crm_sla_credit_delta' AS t FROM staging.stg_crm_sla_credit_delta LIMIT 0
+
+      - id: select-staging-batch-3
+        mode: measure
+        sql: >
+          SELECT 'stg_tel_callback_request_delta' AS t FROM staging.stg_tel_callback_request_delta LIMIT 0 UNION ALL SELECT 'stg_wfm_shift_swap_delta' AS t FROM staging.stg_wfm_shift_swap_delta LIMIT 0 UNION ALL SELECT 'stg_tkt_worklog_delta' AS t FROM staging.stg_tkt_worklog_delta LIMIT 0 UNION ALL SELECT 'stg_hr_attrition_event_delta' AS t FROM staging.stg_hr_attrition_event_delta LIMIT 0 UNION ALL SELECT 'stg_fin_rate_card_change_delta' AS t FROM staging.stg_fin_rate_card_change_delta LIMIT 0 UNION ALL SELECT 'stg_file_interaction_export' AS t FROM staging.stg_file_interaction_export LIMIT 0 UNION ALL SELECT 'stg_file_survey_csat' AS t FROM staging.stg_file_survey_csat LIMIT 0 UNION ALL SELECT 'stg_file_qa_forms' AS t FROM staging.stg_file_qa_forms LIMIT 0 UNION ALL SELECT 'stg_file_ivr_logs' AS t FROM staging.stg_file_ivr_logs LIMIT 0 UNION ALL SELECT 'stg_file_chat_transcripts' AS t FROM staging.stg_file_chat_transcripts LIMIT 0 UNION ALL SELECT 'stg_file_roster' AS t FROM staging.stg_file_roster LIMIT 0 UNION ALL SELECT 'stg_file_telco_invoice' AS t FROM staging.stg_file_telco_invoice LIMIT 0 UNION ALL SELECT 'stg_file_dialer_result' AS t FROM staging.stg_file_dialer_result LIMIT 0 UNION ALL SELECT 'stg_file_email_interaction' AS t FROM staging.stg_file_email_interaction LIMIT 0 UNION ALL SELECT 'stg_file_speech_analytics' AS t FROM staging.stg_file_speech_analytics LIMIT 0
+
+      - id: select-ods-batch-1
+        mode: measure
+        sql: >
+          SELECT 'ods_program' AS t FROM ods.ods_program LIMIT 0 UNION ALL SELECT 'ods_contract' AS t FROM ods.ods_contract LIMIT 0 UNION ALL SELECT 'ods_contract_line' AS t FROM ods.ods_contract_line LIMIT 0 UNION ALL SELECT 'ods_org_unit' AS t FROM ods.ods_org_unit LIMIT 0 UNION ALL SELECT 'ods_queue' AS t FROM ods.ods_queue LIMIT 0 UNION ALL SELECT 'ods_schedule' AS t FROM ods.ods_schedule LIMIT 0 UNION ALL SELECT 'ods_adherence_event' AS t FROM ods.ods_adherence_event LIMIT 0 UNION ALL SELECT 'ods_call' AS t FROM ods.ods_call LIMIT 0 UNION ALL SELECT 'ods_ivr_session' AS t FROM ods.ods_ivr_session LIMIT 0 UNION ALL SELECT 'ods_chat_session' AS t FROM ods.ods_chat_session LIMIT 0 UNION ALL SELECT 'ods_email_interaction' AS t FROM ods.ods_email_interaction LIMIT 0 UNION ALL SELECT 'ods_survey_response' AS t FROM ods.ods_survey_response LIMIT 0 UNION ALL SELECT 'ods_qa_evaluation' AS t FROM ods.ods_qa_evaluation LIMIT 0 UNION ALL SELECT 'ods_interaction' AS t FROM ods.ods_interaction LIMIT 0 UNION ALL SELECT 'ods_dialer_attempt' AS t FROM ods.ods_dialer_attempt LIMIT 0
+
+      - id: select-ods-batch-2
+        mode: measure
+        sql: >
+          SELECT 'ods_timesheet' AS t FROM ods.ods_timesheet LIMIT 0 UNION ALL SELECT 'ods_payroll_adjustment' AS t FROM ods.ods_payroll_adjustment LIMIT 0 UNION ALL SELECT 'ods_sla_credit' AS t FROM ods.ods_sla_credit LIMIT 0 UNION ALL SELECT 'ods_callback_request' AS t FROM ods.ods_callback_request LIMIT 0 UNION ALL SELECT 'ods_shift_swap' AS t FROM ods.ods_shift_swap LIMIT 0 UNION ALL SELECT 'ods_ticket_worklog' AS t FROM ods.ods_ticket_worklog LIMIT 0 UNION ALL SELECT 'ods_attrition_event' AS t FROM ods.ods_attrition_event LIMIT 0 UNION ALL SELECT 'ods_rate_card' AS t FROM ods.ods_rate_card LIMIT 0 UNION ALL SELECT 'ods_agent_scd2' AS t FROM ods.ods_agent_scd2 LIMIT 0 UNION ALL SELECT 'ods_agent_skill_scd2' AS t FROM ods.ods_agent_skill_scd2 LIMIT 0 UNION ALL SELECT 'ods_agent_assignment_scd2' AS t FROM ods.ods_agent_assignment_scd2 LIMIT 0 UNION ALL SELECT 'ods_client_acid' AS t FROM ods.ods_client_acid LIMIT 0 UNION ALL SELECT 'ods_agent_acid' AS t FROM ods.ods_agent_acid LIMIT 0 UNION ALL SELECT 'ods_ticket_acid' AS t FROM ods.ods_ticket_acid LIMIT 0 UNION ALL SELECT 'ods_invoice_acid' AS t FROM ods.ods_invoice_acid LIMIT 0
+
+      - id: select-dm-batch-1
+        mode: measure
+        sql: >
+          SELECT 'dim_date' AS t FROM dm.dim_date LIMIT 0 UNION ALL SELECT 'dim_agent' AS t FROM dm.dim_agent LIMIT 0 UNION ALL SELECT 'dim_client' AS t FROM dm.dim_client LIMIT 0 UNION ALL SELECT 'dim_program' AS t FROM dm.dim_program LIMIT 0 UNION ALL SELECT 'dim_queue' AS t FROM dm.dim_queue LIMIT 0 UNION ALL SELECT 'dim_site' AS t FROM dm.dim_site LIMIT 0 UNION ALL SELECT 'dim_shift' AS t FROM dm.dim_shift LIMIT 0 UNION ALL SELECT 'dim_org' AS t FROM dm.dim_org LIMIT 0 UNION ALL SELECT 'dim_disposition' AS t FROM dm.dim_disposition LIMIT 0 UNION ALL SELECT 'fact_interaction' AS t FROM dm.fact_interaction LIMIT 0 UNION ALL SELECT 'fact_agent_activity' AS t FROM dm.fact_agent_activity LIMIT 0 UNION ALL SELECT 'fact_queue_interval' AS t FROM dm.fact_queue_interval LIMIT 0 UNION ALL SELECT 'fact_csat_survey' AS t FROM dm.fact_csat_survey LIMIT 0 UNION ALL SELECT 'fact_qa_evaluation' AS t FROM dm.fact_qa_evaluation LIMIT 0 UNION ALL SELECT 'fact_billing_line' AS t FROM dm.fact_billing_line LIMIT 0
+
+      - id: select-dm-batch-2
+        mode: measure
+        sql: >
+          SELECT 'fact_adherence_daily' AS t FROM dm.fact_adherence_daily LIMIT 0 UNION ALL SELECT 'fact_ticket' AS t FROM dm.fact_ticket LIMIT 0 UNION ALL SELECT 'fact_ivr_path' AS t FROM dm.fact_ivr_path LIMIT 0 UNION ALL SELECT 'agg_agent_daily' AS t FROM dm.agg_agent_daily LIMIT 0 UNION ALL SELECT 'agg_agent_weekly' AS t FROM dm.agg_agent_weekly LIMIT 0 UNION ALL SELECT 'agg_program_monthly' AS t FROM dm.agg_program_monthly LIMIT 0 UNION ALL SELECT 'agg_queue_hourly' AS t FROM dm.agg_queue_hourly LIMIT 0 UNION ALL SELECT 'agg_csat_rollup_monthly' AS t FROM dm.agg_csat_rollup_monthly LIMIT 0 UNION ALL SELECT 'agg_billing_monthly' AS t FROM dm.agg_billing_monthly LIMIT 0 UNION ALL SELECT 'agg_site_daily' AS t FROM dm.agg_site_daily LIMIT 0
+
+      # Cross-table join: staging
+      - id: cross-join-staging
+        mode: measure
+        sql: >
+          SELECT c.client_code, p.program_code
+          FROM staging.stg_crm_client c
+          JOIN staging.stg_crm_program p ON p.client_id = c.client_id
+          LIMIT 0
+
+      # Cross-table join: ods
+      - id: cross-join-ods
+        mode: measure
+        sql: >
+          SELECT c.call_id, q.queue_code
+          FROM ods.ods_call c
+          JOIN ods.ods_queue q ON q.queue_id = c.queue_id
+          LIMIT 0
+
+      # Cross-table join: dm
+      - id: cross-join-dm
+        mode: measure
+        sql: >
+          SELECT f.interaction_id, a.full_name, c.client_name
+          FROM dm.fact_interaction f
+          JOIN dm.dim_agent a ON a.agent_sk = f.agent_sk
+          JOIN dm.dim_client c ON c.client_sk = f.client_sk
+          LIMIT 0

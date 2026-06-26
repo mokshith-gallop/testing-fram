@@ -1,0 +1,40 @@
+# Round-trip fidelity spec (AC2 lossy) — PLACEHOLDER
+# The actual round-trip tests (INSERT edge values → SELECT back → assert equality)
+# are implemented directly in test_ddl_validation.py because they require DML
+# (INSERT/DELETE), which the schema_conformance and query_performance patterns
+# do not support.
+#
+# Tests implemented in the pytest runner:
+#   - test_decimal_roundtrip: 7 DECIMAL(P,S) pairings — max-precision edge values
+#       (12,4) → 99999999.9999
+#       (14,2) → 999999999999.99
+#       (5,2)  → 999.99
+#       (8,2)  → 999999.99
+#       (10,4) → 999999.9999
+#       (7,2)  → 99999.99
+#       (12,2) → 9999999999.99
+#   - test_complex_type_roundtrip: 4 complex-type columns
+#       ARRAY<STRUCT<section_code,max_points,scored_points>> (stg_file_qa_forms.sections)
+#       ARRAY<STRUCT<sender,ts_ms,text>> (stg_file_chat_transcripts.messages)
+#       ARRAY<STRUCT<key,value>> (stg_file_chat_transcripts.metadata — MAP→ARRAY<STRUCT>)
+#       ARRAY<STRING> (stg_file_speech_analytics.keywords)
+#   - test_float64_roundtrip: 2 FLOAT64 columns — IEEE 754 edges
+#       NaN, +Infinity, -Infinity, 1e-308
+#       (stg_file_speech_analytics.sentiment_score, silence_pct)
+#
+# This file exists for documentation only; it is NOT consumed by the harness.
+name: ddl_roundtrip_placeholder
+description: >
+  Placeholder — round-trip tests are in test_ddl_validation.py (DML required).
+
+connections:
+  target: { engine: bigquery }
+
+suites:
+  - pattern: query_performance
+    id: roundtrip-placeholder
+    story_id: BQ-PHYSICAL-SCHEMA-DDL
+    queries:
+      - id: placeholder
+        mode: measure
+        sql: "SELECT 1 AS roundtrip_tests_in_pytest"

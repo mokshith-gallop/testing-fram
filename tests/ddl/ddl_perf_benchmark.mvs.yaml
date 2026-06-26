@@ -1,0 +1,62 @@
+# Performance benchmark spec (AC10)
+# Validates: partitioned+clustered design outperforms no-partition alternative.
+# Two A/B pairs:
+#   (a) dm.fact_interaction (partitioned+clustered) vs dm.fact_interaction_nopc
+#   (b) staging.stg_tel_call (partitioned+clustered) vs staging.stg_tel_call_nopc
+# Data loaded by synth_benchmark.spec.yaml before this spec runs.
+name: ddl_perf_benchmark
+description: >
+  AC10: Partition+cluster vs no-partition benchmark. Assert chosen design shows
+  lower bytes_scanned and/or slot_ms vs the un-partitioned alternative.
+
+connections:
+  target: { engine: bigquery }
+
+suites:
+  - pattern: query_performance
+    id: perf-benchmark
+    story_id: BQ-PHYSICAL-SCHEMA-DDL
+    queries:
+      # A/B comparison: fact_interaction (partitioned+clustered) vs nopc
+      - id: fact-interaction-pc-vs-nopc
+        mode: compare
+        runs: 1
+        a:
+          sql: >
+            SELECT agent_sk, COUNT(*) AS cnt
+            FROM dm.fact_interaction_nopc
+            WHERE date_key BETWEEN 20240101 AND 20240131
+              AND channel = 'VOICE'
+            GROUP BY agent_sk
+          engine: target
+        b:
+          sql: >
+            SELECT agent_sk, COUNT(*) AS cnt
+            FROM dm.fact_interaction
+            WHERE date_key BETWEEN 20240101 AND 20240131
+              AND channel = 'VOICE'
+            GROUP BY agent_sk
+          engine: target
+        compare:
+          bytes_scanned: "b <= a"
+
+      # A/B comparison: stg_tel_call (partitioned+clustered) vs nopc
+      - id: stg-tel-call-pc-vs-nopc
+        mode: compare
+        runs: 1
+        a:
+          sql: >
+            SELECT call_id, COUNT(*) AS cnt
+            FROM staging.stg_tel_call_nopc
+            WHERE load_date BETWEEN '2024-01-01' AND '2024-01-31'
+            GROUP BY call_id
+          engine: target
+        b:
+          sql: >
+            SELECT call_id, COUNT(*) AS cnt
+            FROM staging.stg_tel_call
+            WHERE load_date BETWEEN '2024-01-01' AND '2024-01-31'
+            GROUP BY call_id
+          engine: target
+        compare:
+          bytes_scanned: "b <= a"

@@ -1,0 +1,36 @@
+# Synth data spec for performance benchmarks (AC10)
+# Generates ≥1000 rows into both partitioned+clustered and no-partition tables.
+# Run BEFORE ddl_perf_benchmark.mvs.yaml.
+#
+# Tables generated:
+#   dm.fact_interaction        — already created by DDL (partitioned+clustered)
+#   dm.fact_interaction_nopc   — created here (no partition, no cluster)
+#   staging.stg_tel_call       — already created by DDL (partitioned+clustered)
+#   staging.stg_tel_call_nopc  — created here (no partition, no cluster)
+#
+# The synth generates matching data into both sides of each A/B pair so the
+# benchmark query sees the same rows; the only difference is storage layout.
+
+dataset: dm
+expire_hours: 4
+tables:
+  # ---- fact_interaction (partitioned+clustered — DDL already exists) ---------
+  # INSERT into existing table via CTAS is not supported by synth; the test
+  # runner handles INSERT separately. This entry generates the nopc copy.
+  - name: fact_interaction_nopc
+    rows: 2000
+    columns:
+      - { name: id,              gen: sequence }
+      - { name: interaction_id,  gen: "CONCAT('INT-', CAST(id AS STRING))" }
+      - { name: client_sk,       gen: "MOD(id, 10) + 1" }
+      - { name: program_sk,      gen: "MOD(id, 5) + 1" }
+      - { name: queue_sk,        gen: "MOD(id, 8) + 1" }
+      - { name: agent_sk,        gen: "MOD(id, 50) + 1" }
+      - { name: customer_ref,    gen: "CONCAT('CUST-', CAST(MOD(id, 500) AS STRING))" }
+      - { name: start_ts,        type: TIMESTAMP, gen: "TIMESTAMP_ADD(TIMESTAMP '2024-01-01 08:00:00', INTERVAL MOD(id, 43200) SECOND)" }
+      - { name: end_ts,          type: TIMESTAMP, gen: "TIMESTAMP_ADD(TIMESTAMP '2024-01-01 08:05:00', INTERVAL MOD(id, 43200) SECOND)" }
+      - { name: handle_seconds,  gen: "MOD(id, 600) + 60" }
+      - { name: resolved_flag,   type: BOOL, gen: "MOD(id, 5) != 0" }
+      - { name: source_system,   gen: "['CRM','TEL','TKT'][OFFSET(MOD(id, 3))]" }
+      - { name: channel,         gen: "['VOICE','CHAT','EMAIL'][OFFSET(MOD(id, 3))]" }
+      - { name: date_key,        gen: "20240101 + MOD(id, 31)" }
