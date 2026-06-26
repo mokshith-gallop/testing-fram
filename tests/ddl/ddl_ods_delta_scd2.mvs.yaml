@@ -1,0 +1,168 @@
+# Schema conformance spec — ODS delta-merge (8) + SCD-2 (3) tables
+# Validates DDL from ddl/06-ods-delta-scd2.sql against live BQ catalog.
+name: ddl_ods_delta_scd2
+description: >
+  8 delta-merge tables (DATE partition by period/date col, cluster by PK) +
+  3 SCD-2 tables (integer-range partition on eff_from_year, cluster by
+  entity ID + is_current). No expiration.
+
+connections:
+  target: { engine: bigquery }
+
+suites:
+  - pattern: schema_conformance
+    id: ods-delta-scd2
+    story_id: BQ-PHYSICAL-SCHEMA-DDL
+    target_dataset: ods
+    expect_table_count: 30
+    tables:
+      # ===== Delta-merge tables (8) ==========================================
+      - table: ods_timesheet
+        partition_by: work_month
+        cluster_by: [timesheet_id]
+        columns:
+          - { name: timesheet_id,      type: INT64 }
+          - { name: agent_id,          type: INT64 }
+          - { name: work_date,         type: STRING }
+          - { name: program_id,        type: INT64 }
+          - { name: billable_minutes,  type: INT64 }
+          - { name: nonbillable_minutes, type: INT64 }
+          - { name: approved_flag,     type: BOOL }
+          - { name: last_change_ts,    type: TIMESTAMP }
+          - { name: work_month,        type: DATE }
+
+      - table: ods_payroll_adjustment
+        partition_by: period_month
+        cluster_by: [adjustment_id]
+        columns:
+          - { name: adjustment_id, type: INT64 }
+          - { name: agent_id,      type: INT64 }
+          - { name: adj_type,      type: STRING }
+          - { name: amount,        type: NUMERIC, scale: 2 }
+          - { name: last_change_ts, type: TIMESTAMP }
+          - { name: period_month,  type: DATE }
+
+      - table: ods_sla_credit
+        partition_by: period_month
+        cluster_by: [sla_credit_id]
+        columns:
+          - { name: sla_credit_id,  type: INT64 }
+          - { name: program_id,     type: INT64 }
+          - { name: sla_target_id,  type: INT64 }
+          - { name: credit_amount,  type: NUMERIC, scale: 2 }
+          - { name: reason,         type: STRING }
+          - { name: last_change_ts, type: TIMESTAMP }
+          - { name: period_month,   type: DATE }
+
+      - table: ods_callback_request
+        partition_by: event_date
+        cluster_by: [callback_id]
+        columns:
+          - { name: callback_id,    type: INT64 }
+          - { name: call_id,        type: INT64 }
+          - { name: queue_id,       type: INT64 }
+          - { name: requested_ts,   type: TIMESTAMP }
+          - { name: scheduled_ts,   type: TIMESTAMP }
+          - { name: completed_flag, type: BOOL }
+          - { name: last_change_ts, type: TIMESTAMP }
+          - { name: event_date,     type: DATE }
+
+      - table: ods_shift_swap
+        partition_by: swap_month
+        cluster_by: [swap_id]
+        columns:
+          - { name: swap_id,              type: INT64 }
+          - { name: requesting_agent_id,  type: INT64 }
+          - { name: accepting_agent_id,   type: INT64 }
+          - { name: schedule_id,          type: INT64 }
+          - { name: swap_date,            type: STRING }
+          - { name: status,               type: STRING }
+          - { name: last_change_ts,       type: TIMESTAMP }
+          - { name: swap_month,           type: DATE }
+
+      - table: ods_ticket_worklog
+        partition_by: event_date
+        cluster_by: [worklog_id]
+        columns:
+          - { name: worklog_id,     type: INT64 }
+          - { name: ticket_id,      type: INT64 }
+          - { name: agent_id,       type: INT64 }
+          - { name: minutes_logged, type: INT64 }
+          - { name: log_ts,         type: TIMESTAMP }
+          - { name: note,           type: STRING }
+          - { name: last_change_ts, type: TIMESTAMP }
+          - { name: event_date,     type: DATE }
+
+      - table: ods_attrition_event
+        partition_by: event_month
+        cluster_by: [attrition_event_id]
+        columns:
+          - { name: attrition_event_id, type: INT64 }
+          - { name: agent_id,           type: INT64 }
+          - { name: notice_ts,          type: TIMESTAMP }
+          - { name: last_day,           type: STRING }
+          - { name: attrition_type,     type: STRING }
+          - { name: reason_code,        type: STRING }
+          - { name: regrettable_flag,   type: BOOL }
+          - { name: last_change_ts,     type: TIMESTAMP }
+          - { name: event_month,        type: DATE }
+
+      - table: ods_rate_card
+        partition_by: snapshot_date
+        cluster_by: [rate_card_id]
+        columns:
+          - { name: rate_card_id,   type: INT64 }
+          - { name: program_id,     type: INT64 }
+          - { name: service_code,   type: STRING }
+          - { name: rate,           type: NUMERIC, scale: 4 }
+          - { name: currency,       type: STRING }
+          - { name: effective_ts,   type: TIMESTAMP }
+          - { name: expiry_ts,      type: TIMESTAMP }
+          - { name: last_change_ts, type: TIMESTAMP }
+          - { name: snapshot_date,  type: DATE }
+
+      # ===== SCD-2 history tables (3) ========================================
+      - table: ods_agent_scd2
+        partition_by: eff_from_year
+        cluster_by: [agent_id, is_current]
+        columns:
+          - { name: agent_history_id, type: STRING }
+          - { name: agent_id,         type: INT64 }
+          - { name: employee_no,      type: STRING }
+          - { name: org_unit_id,      type: INT64 }
+          - { name: job_grade,        type: STRING }
+          - { name: employment_type,  type: STRING }
+          - { name: status,           type: STRING }
+          - { name: eff_from_ts,      type: TIMESTAMP }
+          - { name: eff_to_ts,        type: TIMESTAMP }
+          - { name: is_current,       type: BOOL }
+          - { name: eff_from_year,    type: INT64 }
+
+      - table: ods_agent_skill_scd2
+        partition_by: eff_from_year
+        cluster_by: [agent_id, is_current]
+        columns:
+          - { name: agent_skill_history_id, type: STRING }
+          - { name: agent_id,               type: INT64 }
+          - { name: skill_id,               type: INT64 }
+          - { name: skill_code,             type: STRING }
+          - { name: proficiency,            type: INT64 }
+          - { name: certified,              type: BOOL }
+          - { name: eff_from_ts,            type: TIMESTAMP }
+          - { name: eff_to_ts,              type: TIMESTAMP }
+          - { name: is_current,             type: BOOL }
+          - { name: eff_from_year,          type: INT64 }
+
+      - table: ods_agent_assignment_scd2
+        partition_by: eff_from_year
+        cluster_by: [agent_id, is_current]
+        columns:
+          - { name: assignment_history_id, type: STRING }
+          - { name: agent_id,              type: INT64 }
+          - { name: program_id,            type: INT64 }
+          - { name: queue_id,              type: INT64 }
+          - { name: role_on_program,       type: STRING }
+          - { name: eff_from_ts,           type: TIMESTAMP }
+          - { name: eff_to_ts,             type: TIMESTAMP }
+          - { name: is_current,            type: BOOL }
+          - { name: eff_from_year,         type: INT64 }

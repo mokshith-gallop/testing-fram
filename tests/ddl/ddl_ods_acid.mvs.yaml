@@ -1,0 +1,70 @@
+# Schema conformance spec — ODS ACID-replacement tables (4)
+# Validates DDL from ddl/07-ods-acid.sql against live BQ catalog.
+name: ddl_ods_acid
+description: >
+  4 ACID-replacement tables. No partitioning. Cluster by PK.
+  Hive CLUSTERED BY INTO BUCKETS / STORED AS ORC / transactional removed.
+
+connections:
+  target: { engine: bigquery }
+
+suites:
+  - pattern: schema_conformance
+    id: ods-acid
+    story_id: BQ-PHYSICAL-SCHEMA-DDL
+    target_dataset: ods
+    expect_table_count: 30
+    tables:
+      - table: ods_client_acid
+        cluster_by: [client_id]
+        columns:
+          - { name: client_id,   type: INT64 }
+          - { name: client_code, type: STRING }
+          - { name: client_name, type: STRING }
+          - { name: industry,    type: STRING }
+          - { name: hq_country,  type: STRING }
+          - { name: status,      type: STRING }
+          - { name: created_ts,  type: TIMESTAMP }
+          - { name: updated_ts,  type: TIMESTAMP }
+
+      - table: ods_agent_acid
+        cluster_by: [agent_id]
+        columns:
+          - { name: agent_id,        type: INT64 }
+          - { name: employee_no,     type: STRING }
+          - { name: full_name,       type: STRING }
+          - { name: email,           type: STRING }
+          - { name: org_unit_id,     type: INT64 }
+          - { name: job_grade,       type: STRING }
+          - { name: employment_type, type: STRING }
+          - { name: hire_ts,         type: TIMESTAMP }
+          - { name: term_ts,         type: TIMESTAMP }
+          - { name: status,          type: STRING }
+
+      - table: ods_ticket_acid
+        cluster_by: [ticket_id]
+        columns:
+          - { name: ticket_id,         type: INT64 }
+          - { name: ticket_no,         type: STRING }
+          - { name: program_id,        type: INT64 }
+          - { name: category_id,       type: INT64 }
+          - { name: assigned_agent_id, type: INT64 }
+          - { name: priority,          type: STRING }
+          - { name: status,            type: STRING }
+          - { name: created_ts,        type: TIMESTAMP }
+          - { name: updated_ts,        type: TIMESTAMP }
+          - { name: resolved_ts,       type: TIMESTAMP }
+
+      - table: ods_invoice_acid
+        cluster_by: [invoice_id]
+        columns:
+          - { name: invoice_id,   type: INT64 }
+          - { name: invoice_no,   type: STRING }
+          - { name: client_id,    type: INT64 }
+          - { name: program_id,   type: INT64 }
+          - { name: period_month, type: STRING }
+          - { name: issued_ts,    type: TIMESTAMP }
+          - { name: due_ts,       type: TIMESTAMP }
+          - { name: currency,     type: STRING }
+          - { name: total_amount, type: NUMERIC, scale: 2 }
+          - { name: status,       type: STRING }
